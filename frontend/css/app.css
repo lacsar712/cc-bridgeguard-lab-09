@@ -447,3 +447,27 @@ a { color: var(--teal); }
   }
   .main { padding: 1rem 1.05rem 2rem; }
 }
+
+/* ——— 风险铸拦（高风险意图映红） ——— */
+.tag {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.tag.bad {
+  color: var(--bad);
+  background: rgba(185, 28, 28, 0.12);
+}
+.tag.ok {
+  color: var(--ok);
+  background: rgba(21, 128, 61, 0.12);
+}
+.mint-blocked-row td,
+.flag-hit-row td {
+  background: rgba(185, 28, 28, 0.06);
+}
+.mint-blocked-row .blocked {
+  color: var(--bad);
+}

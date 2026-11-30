@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import threading
 import time
 from typing import Annotated
 
@@ -12,6 +13,11 @@ from auth import current_user, require_roles
 from db import audit, connect, row_to_dict, rows_to_list
 
 router = APIRouter(prefix="/api/locks", tags=["locks"])
+
+# 风控铸拦占位键：风险旗标与铸造写口同一临界区。
+RISK_MINT_MUTEX = "风险铸造互斥"
+# 同进程内串行「风险铸造互斥」：铸写口与旗标升降均须先入此窗。
+RISK_MINT_GATE = threading.Lock()
 
 
 class LockBody(BaseModel):
@@ -60,6 +66,16 @@ def release(conn, resource_key: str, holder: str | None = None) -> None:
         "INSERT INTO lock_events(code,resource_key,holder,action,reason,created_at) "
         "VALUES(?,?,?,?,?,?)",
         (code, resource_key, holder or cur, "release", "", time.time()),
+    )
+
+
+def record_contention(conn, resource_key: str, holder: str, reason: str = "") -> None:
+    """败阵会话留争用痕，不记成功。"""
+    code = f"LKC-{int(time.time() * 1000) % 10_000_000:07d}-{os.urandom(2).hex()}"
+    conn.execute(
+        "INSERT INTO lock_events(code,resource_key,holder,action,reason,created_at) "
+        "VALUES(?,?,?,?,?,?)",
+        (code, resource_key, holder, "contend", reason, time.time()),
     )
 
 
